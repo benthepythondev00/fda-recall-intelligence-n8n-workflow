@@ -1,0 +1,336 @@
+{
+  "name": "Send daily FDA recall alerts to Slack and Sheets",
+  "nodes": [
+    {
+      "name": "Start here",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -780,
+        -360
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 420,
+        "content": "## Daily FDA recall alerts\n\nRuns the [FDA Recall Intelligence](https://apify.com/benthepythondev/fda-recall-intelligence) Actor on a schedule, keeps unseen FDA drug, device and food recalls, and sends a severity-ranked digest to Slack plus flat Google Sheets rows.\n\n**Who it is for:** compliance and quality teams, pharmacies, hospitals, distributors, food and medical-device suppliers, and legal or due-diligence researchers watching FDA enforcement records.\n\n**How it works:** set product type, classification, keywords, firm and lookback window below, attach an Apify token, run once to confirm rows, then activate the schedule. Seen recall numbers live in n8n workflow static data for 30 days, so no database is needed.\n\n**Requirements:** an Apify API token in a Header Auth credential named `Authorization: Bearer YOUR_APIFY_TOKEN`. Replace the Slack webhook and Google Sheet placeholders before activating.\n\n**Cost:** Apify pay-per-event pricing. On 17 December 2026 the Free plan charged $0.00005 per run start and $0.05 per saved recall ($50 per 1,000); the Store page listed from $40 per 1,000 results. Check the Actor page for current rates and keep `lookbackDays` and `maxResults` small."
+      }
+    },
+    {
+      "name": "Configure your watch",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        -320
+      ],
+      "parameters": {
+        "width": 360,
+        "height": 250,
+        "content": "### 1. Configure your watch\nEdit **Set watch settings**. `productType` accepts all, drug, device or food. `classification` accepts comma-separated Class I, Class II or Class III. `keywords` matches words in the product description. `firmName` narrows to one recalling firm. `lookbackDays` sets the recall-initiation window (1 to 3650, default 30). `maxResults` accepts 1 to 1000. `minIntelligenceScore` 0 keeps all scores; 80 keeps stronger-scored recalls."
+      }
+    },
+    {
+      "name": "Authorize Apify",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        -320
+      ],
+      "parameters": {
+        "width": 340,
+        "height": 190,
+        "content": "### 2. Authorize Apify\nCreate an **HTTP Request** credential of type **Header Auth** with header name `Authorization` and value `Bearer YOUR_APIFY_TOKEN`. Select it on **Run FDA Recall Intelligence**. Never paste a token into the JSON export."
+      }
+    },
+    {
+      "name": "How dedupe works",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        580,
+        -320
+      ],
+      "parameters": {
+        "width": 380,
+        "height": 230,
+        "content": "### 3. Keep only new recalls\nThe Code node drops the Actor `no_results` marker and rows outside your window, applies the classification, date and minimum-score filters, drops recall keys seen in the last 30 days, sorts by intelligence score and recall date, and builds the digest. Recall keys fall back to `event_id:product_type:date:product` when `recall_number` is empty. If nothing is new it returns no items, so Slack and Sheets are skipped."
+      }
+    },
+    {
+      "name": "Daily schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -480,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Set watch settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -200,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fd1a2b3c4d01",
+              "name": "productType",
+              "value": "all",
+              "type": "string"
+            },
+            {
+              "id": "fd1a2b3c4d02",
+              "name": "classification",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "fd1a2b3c4d03",
+              "name": "keywords",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "fd1a2b3c4d04",
+              "name": "firmName",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "fd1a2b3c4d05",
+              "name": "lookbackDays",
+              "value": 30,
+              "type": "number"
+            },
+            {
+              "id": "fd1a2b3c4d06",
+              "name": "maxResults",
+              "value": 25,
+              "type": "number"
+            },
+            {
+              "id": "fd1a2b3c4d07",
+              "name": "includeIntelligenceScore",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "fd1a2b3c4d08",
+              "name": "minIntelligenceScore",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "fd1a2b3c4d09",
+              "name": "dedupeDays",
+              "value": 30,
+              "type": "number"
+            },
+            {
+              "id": "fd1a2b3c4d10",
+              "name": "slackWebhookUrl",
+              "value": "https://hooks.slack.com/services/REPLACE/WITH/YOUR/WEBHOOK",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Run FDA Recall Intelligence",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        100,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/benthepythondev~fda-recall-intelligence/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ productType: $json.productType || 'all', classification: String($json.classification || '').split(/[\\r\\n,]+/).map((value) => value.trim()).filter(Boolean), keywords: String($json.keywords || '').split(/[\\r\\n,]+/).map((value) => value.trim()).filter(Boolean), firmName: String($json.firmName || '').trim(), dateFrom: $now.minus({ days: Math.max(1, Math.min(3650, Math.round(Number($json.lookbackDays) || 30))) }).toFormat('yyyy-MM-dd'), dateTo: $now.toFormat('yyyy-MM-dd'), maxResults: Math.max(1, Math.min(1000, Math.round(Number($json.maxResults) || 25))), includeIntelligenceScore: $json.includeIntelligenceScore !== false }) }}",
+        "options": {
+          "timeout": 300000
+        }
+      }
+    },
+    {
+      "name": "Filter new recalls and build digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        420,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const settings = $('Set watch settings').first().json;\nconst input = $input.all().map((item) => item.json);\nconst rows = input.length === 1 && Array.isArray(input[0]) ? input[0] : input;\nconst clean = (value) => value === null || value === undefined ? '' : String(value).replace(/\\s+/g, ' ').trim();\nconst text = (value) => value === null || value === undefined ? '' : String(value).trim();\nconst numberOrNull = (value) => {\n  if (value === null || value === undefined || value === '') return null;\n  const number = Number(value);\n  return Number.isFinite(number) ? number : null;\n};\nconst compactToIso = (value) => {\n  const raw = clean(value);\n  return /^\\d{8}$/.test(raw) ? `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6, 8)}` : raw;\n};\nconst classMap = { 'class i': 'Class I', 'class ii': 'Class II', 'class iii': 'Class III', 'not yet classified': 'Not Yet Classified' };\nconst splitList = (value) => String(value || '').split(/[\\r\\n,]+/).map((word) => clean(word)).filter(Boolean);\nconst classification = splitList(settings.classification).map((value) => classMap[value.toLowerCase()] || value);\nconst lookbackDays = Math.max(1, Math.min(3650, Math.round(Number(settings.lookbackDays) || 30)));\nconst dedupeDays = Math.max(1, Math.min(3650, Math.round(Number(settings.dedupeDays) || 30)));\nconst minScore = Math.max(0, Math.min(100, Number(settings.minIntelligenceScore) || 0));\nconst recallKey = (row) => clean(row.recall_number) || `${clean(row.event_id)}:${clean(row.product_type) || 'unknown'}:${clean(row.recall_initiation_date)}:${clean(row.product_description).slice(0, 80)}`;\nconst normalize = (row) => ({\n  product_type: clean(row.product_type) || 'unknown',\n  product_description: text(row.product_description),\n  classification: clean(row.classification),\n  status: clean(row.status),\n  recalling_firm: clean(row.recalling_firm),\n  city: clean(row.city),\n  state: clean(row.state),\n  country: clean(row.country),\n  postal_code: clean(row.postal_code),\n  reason_for_recall: text(row.reason_for_recall),\n  recall_number: clean(row.recall_number),\n  recall_initiation_date: clean(row.recall_initiation_date),\n  recall_date: compactToIso(row.recall_initiation_date),\n  report_date: clean(row.report_date),\n  termination_date: clean(row.termination_date),\n  distribution_pattern: text(row.distribution_pattern),\n  product_quantity: text(row.product_quantity),\n  event_id: clean(row.event_id),\n  voluntary_mandated: clean(row.voluntary_mandated),\n  initial_firm_notification: clean(row.initial_firm_notification),\n  code_info: text(row.code_info),\n  center_classification_date: clean(row.center_classification_date),\n  more_code_info: text(row.more_code_info),\n  brand_name: clean(row.brand_name),\n  generic_name: clean(row.generic_name),\n  manufacturer_name: clean(row.manufacturer_name),\n  intelligence_score: numberOrNull(row.intelligence_score),\n  source: 'fda-recall-intelligence',\n  recall_key: recallKey(row),\n});\nconst today = new Date();\nconst endBound = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + 1)).toISOString().slice(0, 10).replace(/-/g, '');\nconst startDay = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - lookbackDays - 1)).toISOString().slice(0, 10).replace(/-/g, '');\nconst matches = (item) => {\n  if (classification.length) {\n    const rowClass = String(item.classification || '').toLowerCase();\n    if (!classification.some((value) => value.toLowerCase() === rowClass)) return false;\n  }\n  const dateKey = String(item.recall_initiation_date || '').replace(/-/g, '');\n  if (!/^\\d{8}$/.test(dateKey)) return false;\n  if (dateKey < startDay || dateKey > endBound) return false;\n  if (minScore > 0) {\n    if (item.intelligence_score === null || item.intelligence_score < minScore) return false;\n  }\n  return true;\n};\nconst staticData = $getWorkflowStaticData('global');\nconst seen = staticData.fdaRecallsSeen && typeof staticData.fdaRecallsSeen === 'object' ? staticData.fdaRecallsSeen : {};\nconst cutoff = Date.now() - dedupeDays * 24 * 60 * 60 * 1000;\nfor (const [id, timestamp] of Object.entries(seen)) {\n  if (!timestamp || timestamp < cutoff) delete seen[id];\n}\nconst candidates = rows.filter((row) => row && typeof row === 'object' && row.status !== 'no_results' && (row.recall_number || row.event_id || row.product_description));\nconst fresh = [];\nfor (const row of candidates) {\n  const item = normalize(row);\n  if (!item.recall_key || seen[item.recall_key]) continue;\n  if (!matches(item)) continue;\n  if (fresh.some((existing) => existing.recall_key === item.recall_key)) continue;\n  seen[item.recall_key] = Date.now();\n  fresh.push(item);\n}\nstaticData.fdaRecallsSeen = seen;\nif (!fresh.length) return [];\nfresh.sort((a, b) => {\n  const as = a.intelligence_score === null ? -1 : a.intelligence_score;\n  const bs = b.intelligence_score === null ? -1 : b.intelligence_score;\n  if (as !== bs) return bs - as;\n  const ad = String(a.recall_initiation_date || '');\n  const bd = String(b.recall_initiation_date || '');\n  if (ad !== bd) return bd.localeCompare(ad);\n  return String(a.recall_number || '').localeCompare(String(b.recall_number || ''));\n});\nconst blocks = fresh.map((item, index) => {\n  const head = [item.classification || 'Unclassified', item.intelligence_score === null ? '' : `score ${item.intelligence_score}`].filter(Boolean).join(' | ');\n  let block = `${index + 1}. [${head}] ${item.recalling_firm || 'Unknown firm'} | ${item.recall_number || item.event_id || 'no recall number'}`;\n  if (item.product_type) block += `\\nType: ${item.product_type}`;\n  if (item.product_description) block += `\\nProduct: ${item.product_description}`;\n  if (item.reason_for_recall) block += `\\nReason: ${item.reason_for_recall}`;\n  const meta = [item.status || '', item.recall_date ? `initiated ${item.recall_date}` : '', item.report_date ? `reported ${compactToIso(item.report_date)}` : ''].filter(Boolean).join(' | ');\n  if (meta) block += `\\n${meta}`;\n  if (item.distribution_pattern) block += `\\nDistribution: ${item.distribution_pattern}`;\n  return block;\n});\nconst count = fresh.length;\nconst plural = count === 1 ? 'recall' : 'recalls';\nconst digest = `FDA recalls: ${count} new ${plural}\\n\\n${blocks.join('\\n\\n')}\\n\\nPowered by https://apify.com/benthepythondev/fda-recall-intelligence`;\nreturn [{\n  json: {\n    count,\n    subject: `FDA recall alert: ${count} new ${plural}`,\n    digest,\n    slackWebhookUrl: settings.slackWebhookUrl,\n    productType: settings.productType || 'all',\n    classification: settings.classification || '',\n    keywords: settings.keywords || '',\n    firmName: settings.firmName || '',\n    lookbackDays,\n    maxResults: settings.maxResults,\n    minIntelligenceScore: minScore,\n    recalls: fresh,\n  },\n}];"
+      }
+    },
+    {
+      "name": "Send Slack digest",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        -120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.slackWebhookUrl }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": {{ JSON.stringify($json.subject + '\\n\\n' + $json.digest) }}\n}",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "name": "Split recall rows",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        780,
+        120
+      ],
+      "parameters": {
+        "fieldToSplitOut": "recalls",
+        "options": {}
+      }
+    },
+    {
+      "name": "Append to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1060,
+        120
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "FDA Recalls"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Deliver the digest",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        740,
+        240
+      ],
+      "parameters": {
+        "width": 480,
+        "height": 150,
+        "content": "### 4. Deliver the digest\nReplace the Slack webhook URL in **Set watch settings** and the Google Sheet ID on **Append to Google Sheets**. Both destinations receive the same new recalls; disable either node if you only need one. Review rows before acting on regulatory decisions."
+      }
+    }
+  ],
+  "connections": {
+    "Daily schedule": {
+      "main": [
+        [
+          {
+            "node": "Set watch settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set watch settings": {
+      "main": [
+        [
+          {
+            "node": "Run FDA Recall Intelligence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run FDA Recall Intelligence": {
+      "main": [
+        [
+          {
+            "node": "Filter new recalls and build digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter new recalls and build digest": {
+      "main": [
+        [
+          {
+            "node": "Send Slack digest",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Split recall rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split recall rows": {
+      "main": [
+        [
+          {
+            "node": "Append to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "fda-recall-monitor-v1",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

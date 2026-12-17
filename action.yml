@@ -1,0 +1,98 @@
+name: FDA Recall Intelligence Monitor
+description: Run the FDA Recall Intelligence Apify Actor and save normalized drug, device and food recall rows, CSV and a plain-text digest for alerts.
+author: benthepythondev
+branding:
+  icon: alert-triangle
+  color: red
+inputs:
+  apify_token:
+    description: Apify API token with permission to run Actors.
+    required: true
+  product_type:
+    description: Recall product type to fetch, one of all, drug, device or food.
+    required: false
+    default: all
+  classification:
+    description: Comma-separated recall classes to keep, for example Class I or "Class I, Class II". Leave empty for all.
+    required: false
+    default: ''
+  keywords:
+    description: Comma-separated words matched in product descriptions by the Actor, for example salmonella, insulin. Leave empty for all.
+    required: false
+    default: ''
+  firm_name:
+    description: Optional recalling firm or manufacturer name, for example Pfizer. Leave empty for all firms.
+    required: false
+    default: ''
+  lookback_days:
+    description: Number of days before today for the recall-initiation date window (1 to 3650). Set 0 to disable the date filter.
+    required: false
+    default: '30'
+  max_results:
+    description: Maximum recall rows the Actor returns (1 to 1000).
+    required: false
+    default: '25'
+  min_intelligence_score:
+    description: Keep only recalls at or above this 0 to 100 intelligence score. Set 0 to keep all scores.
+    required: false
+    default: '0'
+  include_intelligence_score:
+    description: Set false to omit the intelligence score field from the Actor output.
+    required: false
+    default: 'true'
+  only_new:
+    description: Set true to drop recall keys already recorded in state_path within dedupe_days.
+    required: false
+    default: 'true'
+  state_path:
+    description: JSON file holding seen recall keys and timestamps for duplicate prevention.
+    required: false
+    default: fda-recalls-seen.json
+  dedupe_days:
+    description: Number of days a seen recall key stays suppressed before it may alert again.
+    required: false
+    default: '30'
+  output_path:
+    description: File path for the JSON array of normalized recall rows.
+    required: false
+    default: fda-recalls.json
+  csv_path:
+    description: File path for the flat CSV of normalized recall rows.
+    required: false
+    default: fda-recalls.csv
+outputs:
+  count:
+    description: Number of saved recall rows returned.
+    value: ${{ steps.run.outputs.count }}
+  digest:
+    description: Plain-text digest of the returned recalls, ready for Slack or email.
+    value: ${{ steps.run.outputs.digest }}
+  output_path:
+    description: Path of the written JSON file.
+    value: ${{ steps.run.outputs.output_path }}
+  csv_path:
+    description: Path of the written CSV file.
+    value: ${{ steps.run.outputs.csv_path }}
+runs:
+  using: composite
+  steps:
+    - id: run
+      shell: bash
+      env:
+        APIFY_TOKEN: ${{ inputs.apify_token }}
+        FDA_RECALL_PRODUCT_TYPE: ${{ inputs.product_type }}
+        FDA_RECALL_CLASSIFICATION: ${{ inputs.classification }}
+        FDA_RECALL_KEYWORDS: ${{ inputs.keywords }}
+        FDA_RECALL_FIRM_NAME: ${{ inputs.firm_name }}
+        FDA_RECALL_LOOKBACK_DAYS: ${{ inputs.lookback_days }}
+        FDA_RECALL_MAX_RESULTS: ${{ inputs.max_results }}
+        FDA_RECALL_MIN_INTELLIGENCE_SCORE: ${{ inputs.min_intelligence_score }}
+        FDA_RECALL_INCLUDE_INTELLIGENCE_SCORE: ${{ inputs.include_intelligence_score }}
+        FDA_RECALL_ONLY_NEW: ${{ inputs.only_new }}
+        FDA_RECALL_STATE_PATH: ${{ inputs.state_path }}
+        FDA_RECALL_DEDUPE_DAYS: ${{ inputs.dedupe_days }}
+      run: |
+        python3 "${{ github.action_path }}/scripts/run_fda_recalls.py" \
+          --output "${{ inputs.output_path }}" \
+          --csv-output "${{ inputs.csv_path }}" \
+          --github-output "$GITHUB_OUTPUT"

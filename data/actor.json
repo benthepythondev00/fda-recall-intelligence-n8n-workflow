@@ -1,0 +1,49 @@
+{
+  "actor": "benthepythondev/fda-recall-intelligence",
+  "actor_id": "txon0totUhxy0WIQ1",
+  "name": "fda-recall-intelligence",
+  "title": "FDA Recall Intelligence - Drug Device Food Safety Alert Scraper",
+  "description": "Extract FDA recall data from openFDA database: drug recalls, medical device recalls, food safety alerts. AI-powered intelligence scoring (0-100) based on severity (Class I/II/III), recency, distribution scope. 82,000+ recalls (17K drugs, 37K devices, 28K food).",
+  "categories": [
+    "AI",
+    "AUTOMATION",
+    "OTHER"
+  ],
+  "store_url": "https://apify.com/benthepythondev/fda-recall-intelligence",
+  "markdown_url": "https://apify.com/benthepythondev/fda-recall-intelligence.md",
+  "mcp_url": "https://mcp.apify.com/?tools=benthepythondev/fda-recall-intelligence",
+  "pricing_model": "PAY_PER_EVENT",
+  "pricing_events": [
+    {
+      "event": "apify-actor-start",
+      "price_usd": 5e-05,
+      "tiers_usd": {
+        "FREE": 5e-05,
+        "BRONZE": 4.5e-05,
+        "SILVER": 4.25e-05,
+        "GOLD": 4e-05
+      },
+      "title": "Actor Start",
+      "is_one_time": true
+    },
+    {
+      "event": "apify-default-dataset-item",
+      "price_usd": 0.05,
+      "tiers_usd": {
+        "FREE": 0.05,
+        "BRONZE": 0.045,
+        "SILVER": 0.0425,
+        "GOLD": 0.04
+      },
+      "title": "result",
+      "is_one_time": false
+    }
+  ],
+  "upcoming_pricing": null,
+  "stats": {
+    "total_runs": 355,
+    "total_users": 11,
+    "monthly_users": 0
+  },
+  "generated_from": "https://api.apify.com/v2/acts/benthepythondev~fda-recall-intelligence"
+}

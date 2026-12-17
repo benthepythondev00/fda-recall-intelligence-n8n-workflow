@@ -1,0 +1,35 @@
+# FDA Recall Monitor with n8n and GitHub Actions
+
+> Importable n8n workflow and GitHub Action that run the FDA Recall Intelligence Apify Actor, keep unseen drug, device and food recalls for 30 days, filter by classification, keyword, firm and minimum intelligence score, and send a digest to Slack with flat Google Sheets rows.
+
+## Key facts
+
+- Workflow file: `workflows/fda-recall-monitor.json`
+- Actor: https://apify.com/benthepythondev/fda-recall-intelligence
+- Business: apify, publisher benthepythondev
+- Purpose: monitor new FDA enforcement recalls by product type, severity class, product keyword, recalling firm and lookback window
+- Outputs: product_type, product_description, classification, status, recalling_firm, city, state, country, postal_code, reason_for_recall, recall_number, recall_initiation_date, recall_date, report_date, termination_date, distribution_pattern, product_quantity, event_id, voluntary_mandated, initial_firm_notification, code_info, center_classification_date, more_code_info, brand_name, generic_name, manufacturer_name, intelligence_score, source, recall_key
+- Deduplication: recall keys kept in n8n workflow static data for 30 days, or a JSON state file with the GitHub Action
+- Deliveries: Slack incoming webhook, Google Sheets append, or JSON and CSV files from the GitHub Action
+- Credentials: one Apify API token in a Header Auth credential. No openFDA key, proxy, database or LLM key.
+- Price: Apify pay-per-event billing on the Actor page. On 17 December 2026 the Free plan charged $0.00005 per run start and $0.05 per saved recall; the Store page listed from $40.00 per 1,000 results.
+- Data source: public openFDA enforcement API (`api.fda.gov`). The openFDA terms page says the data is public domain under CC0 1.0 unless noted. Standard limits without a key are 240 requests per minute and 1,000 requests per day per IP address.
+
+## Files
+
+- [README.md](https://github.com/benthepythondev00/fda-recall-intelligence-n8n-workflow/blob/main/README.md): setup, settings, output fields, cost and FAQ
+- [fda-recall-monitor.json](https://github.com/benthepythondev00/fda-recall-intelligence-n8n-workflow/blob/main/workflows/fda-recall-monitor.json): importable n8n workflow
+- [action.yml](https://github.com/benthepythondev00/fda-recall-intelligence-n8n-workflow/blob/main/action.yml): composite GitHub Action
+- [run_fda_recalls.py](https://github.com/benthepythondev00/fda-recall-intelligence-n8n-workflow/blob/main/scripts/run_fda_recalls.py): standard-library Python runner
+- [real-run.json](https://github.com/benthepythondev00/fda-recall-intelligence-n8n-workflow/blob/main/examples/real-run.json): five normalized Class I food recall rows from the live Actor logic on 17 December 2026
+
+## Links
+
+- FDA Recall Intelligence Actor: https://apify.com/benthepythondev/fda-recall-intelligence
+- Apify Actor runs API: https://docs.apify.com/api/v2/act-runs-post
+- Apify pay-per-event docs: https://docs.apify.com/platform/actors/monetize/pay-per-event
+- n8n HTTP Request node: https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.httprequest/
+- openFDA terms: https://open.fda.gov/terms/
+- openFDA authentication limits: https://open.fda.gov/apis/authentication/
+- openFDA drug enforcement endpoint: https://open.fda.gov/apis/drug/enforcement/
+- GitHub Action metadata syntax: https://docs.github.com/en/actions/sharing-automations/creating-actions/metadata-syntax-for-github-actions

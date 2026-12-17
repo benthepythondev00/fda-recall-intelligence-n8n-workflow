@@ -1,0 +1,12 @@
+{
+  "productType": "food",
+  "classification": [
+    "Class I"
+  ],
+  "keywords": [],
+  "firmName": "",
+  "dateFrom": "2026-10-18",
+  "dateTo": "2026-12-17",
+  "maxResults": 5,
+  "includeIntelligenceScore": true
+}
